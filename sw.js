@@ -1,6 +1,6 @@
 // AnglerMetrics offline support. The app page is fetched fresh when online (so updates arrive) and
 // served from the cache when offline. Weather and Dropbox requests are never cached here.
-const V='am-64d0cc7e77', SHELL=['./','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'];
+const V='am-80ed65a14a', SHELL=['./','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

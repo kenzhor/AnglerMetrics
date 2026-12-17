@@ -751,7 +751,7 @@ function paintToday(){
   const lbl=h==null?(cur===res[0]?(isToday?'Best bet today':'Best bet · '+dayTxt):'You picked')
     :(cur===res[0]?`Best at ${pad(h)}:00${past?' (already passed)':''}`:`You picked · ${pad(h)}:00`);
   const inWin=h!=null&&h>=cur.p.win[0]&&h<cur.p.win[1];
-  const mt=methodFor(cur.s,cur.b.f); const go=(h==null?`Go ${win}`:(inWin?`In its peak hours, ${win}`:`Peak hours ${win}`))+(mt?` · ${mt.k}`:'');
+  const go=h==null?`Go ${win}`:(inWin?`In its peak hours, ${win}`:`Peak hours ${win}`);
   const match=cur.b.sw>=2?'Strong match in your logs':cur.b.sw>=.6?'Some matching trips':'General patterns';
   ht.innerHTML=`<p class="lbl">${esc(lbl)}</p><h1 title="${esc(cur.s.name)}">${esc(cur.s.name)}</h1><p class="go">${esc(go)}</p>${(()=>{const w=seaWarn(cur.s,cur.b.f);return w?`<p class="warn">${esc(w.short)}</p>`:''})()}
     <div class="brow"><span class="badge"><b>${cur.b.score} rating</b>${match}</span>${h!=null?'<button type="button" class="mini" data-act="scrubreset">Show best time</button>':(hintSeen?'':'<span class="hint">Drag across to explore the day</span>')}</div>`;
