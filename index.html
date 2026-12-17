@@ -43,7 +43,7 @@ a.btn{text-decoration:none}
 
 /* hero */
 .hero{position:relative;border-radius:24px;overflow:hidden;background:var(--deep);min-height:340px;isolation:isolate;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize}
-.hero:has(.brow){height:372px}.hero.scrubbing{cursor:grabbing}.hero:has(#scrub:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
+.hero:has(.brow){height:340px}.hero.scrubbing{cursor:grabbing}.hero:has(#scrub:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
 #scrub{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;bottom:0;left:0}
 .hero-text>*{max-width:72%}.hero:has(.brow) .hero-text h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 68px)}
 .brow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:none!important;margin-top:10px}.brow .badge{margin-top:0}
@@ -92,8 +92,6 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .spot li.up::before{background:var(--foam)}
 .spot li.down::before{background:var(--coral)}
 .linkbtn{background:none;border:0;padding:0;color:var(--foam);text-decoration:underline;font:inherit;cursor:pointer}
-.spot li.fish{color:var(--ink);padding-left:0}.spot li.fish::before{display:none}
-.hero-text .fish{font-size:15px;margin-top:4px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hero-text .fish b{color:var(--sun)}
 .spot li.meth{color:var(--ink)}.spot li.meth::before{background:var(--sun)}
 .spot li.warn{color:#ffd9a0;font-weight:600;padding-left:0}.spot li.warn::before{display:none}
 .hero-text .warn{font-size:14px;font-weight:600;color:#ffd9a0;margin-top:6px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -613,22 +611,6 @@ function methodFor(spot,f){
   else txt=`${k} — your trips here: ${here.join('; ')}`;
   return {k,txt};
 }
-/* the fish most likely at a spot in these conditions: fish of each species on your trips, weighted by how close each
-   trip's conditions were (this spot's own catches when it has any in
-   similar conditions, else other spots). The explanation counts this spot's similar trips, as the "similar trips" line does. */
-function speciesFor(spot,f){
-  const sc={}, own={}, here={}; let n=0;
-  for(const l of S.logs){const sp=parseSpecies(l.species,l.count); if(!sp.length&&!has(l.count)) continue;
-    const ws=sim(f,l._f||(l._f=featLog(l))), isHere=l.spot===spot.id;
-    if(isHere&&ws>.15) n++;
-    for(const [k,c] of sp){if(!c)continue; if(isHere){own[k]=(own[k]||0)+ws*c} else sc[k]=(sc[k]||0)+.2*ws*c;
-      if(isHere&&ws>.15){const h=here[k]=here[k]||{t:0,f:0};h.t++;h.f+=c}}}
-  /* this spot's own catches decide when it has any in similar conditions; otherwise your other spots */
-  const top=Object.entries(Object.keys(here).length?own:sc).sort((a,b)=>b[1]-a[1])[0];
-  if(!top||top[1]<.25) return null;
-  const k=top[0], h=here[k];
-  return {k,txt:h?`${k} — ${h.f} caught on ${h.t} of ${n} similar trip${n>1?'s':''} here`:`${k} — caught on similar trips at your other spots`};
-}
 function dayPlan(spot,ds,G){
   const logs=S.logs.filter(l=>l.spot===spot.id), now=new Date(), isToday=ds===today(), hrs=[];
   for(let h=0;h<24;h++){const dt=at(ds,pad(h)+':30');hrs.push({h,past:isToday&&dt<now-36e5,...spotScore(spot,dt,G,logs)})}
@@ -770,7 +752,7 @@ function paintToday(){
   const inWin=h!=null&&h>=cur.p.win[0]&&h<cur.p.win[1];
   const mt=methodFor(cur.s,cur.b.f); const go=(h==null?`Go ${win}`:(inWin?`In its peak hours, ${win}`:`Peak hours ${win}`))+(mt?` · ${mt.k}`:'');
   const match=cur.b.sw>=2?'Strong match in your logs':cur.b.sw>=.6?'Some matching trips':'General patterns';
-  ht.innerHTML=`<p class="lbl">${esc(lbl)}</p><h1 title="${esc(cur.s.name)}">${esc(cur.s.name)}</h1><p class="go">${esc(go)}</p>${(()=>{const sp=speciesFor(cur.s,cur.b.f);return sp?`<p class="fish">🐟 Best bet fish: <b>${esc(sp.k)}</b></p>`:''})()}${(()=>{const w=seaWarn(cur.s,cur.b.f);return w?`<p class="warn">${esc(w.short)}</p>`:''})()}
+  ht.innerHTML=`<p class="lbl">${esc(lbl)}</p><h1 title="${esc(cur.s.name)}">${esc(cur.s.name)}</h1><p class="go">${esc(go)}</p>${(()=>{const w=seaWarn(cur.s,cur.b.f);return w?`<p class="warn">${esc(w.short)}</p>`:''})()}
     <div class="brow"><span class="badge"><b>${cur.b.score} rating</b>${match}</span>${h!=null?'<button type="button" class="mini" data-act="scrubreset">Show best time</button>':(hintSeen?'':'<span class="hint">Drag across to explore the day</span>')}</div>`;
   $('#rankNote').textContent=h!=null?`At ${pad(h)}:00`:(G.n?`From ${G.n} logged trip${G.n>1?'s':''}`:'No trips logged yet');
   const shown=showAll?res:res.slice(0,6), rk=$('#rank');
@@ -784,13 +766,12 @@ function paintToday(){
     if(sb&&sb.tide&&b.f.tide!=null&&stageOf(b.f.tide)===sb.tide.k) reasons.push({v:'up',t:`Your best tide here: ${sb.tide.k.toLowerCase()}`});
     if(sb&&sb.tod) reasons.push({v:'',t:`Best time here: ${sb.tod.k.toLowerCase()} (${fmt1(sb.tod.av)} avg)`});
     const mtd=methodFor(s,b.f); if(mtd) reasons.splice(1,0,{v:'meth',t:mtd.txt});
-    const fsh=speciesFor(s,b.f); if(fsh) reasons.splice(1,0,{v:'fish',t:'🐟 '+fsh.txt});
     const sw=seaWarn(s,b.f); if(sw) reasons.unshift({v:'warn',t:sw.txt});
     reasons.push(...b.rules.notes.sort((a,c)=>c.w-a.w).slice(0,1));
     return `<button type="button" class="spot" data-sel="${esc(s.id)}" aria-pressed="${s===cur.s}">
       <span class="ring" style="--v:${b.score};${i===0?'--c:var(--coral)':''}"><b>${b.score}</b></span>
       <span><h3>${esc(s.name)}<em>${esc(s.type||'')} · best ${pad(p.win[0])}:00–${pad(p.win[1]%24)}:00</em></h3>
-      <ul>${reasons.slice(0,5).map(r=>`<li class="${r.v}">${esc(r.t)}</li>`).join('')}</ul></span></button>`}).join('')+
+      <ul>${reasons.slice(0,4).map(r=>`<li class="${r.v}">${esc(r.t)}</li>`).join('')}</ul></span></button>`}).join('')+
     (res.length>6?`<button type="button" class="btn ghost" data-act="showall">${showAll?'Show top 6':'Show all '+res.length+' spots'}</button>`:'');
   if(!RM()) for(const el of rk.querySelectorAll('[data-sel]')){const t0=before[el.dataset.sel];if(t0==null)continue;const dy=t0-el.getBoundingClientRect().top;if(Math.abs(dy)>1)el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.7,.2,1)'})}
   const mx=Math.max(...plan.hrs.map(x=>x.score)), mn=Math.min(...plan.hrs.map(x=>x.score));
